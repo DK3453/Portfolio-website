@@ -1274,176 +1274,18 @@
             'use strict';
 
             /* ---------------------------------------------------------
-               1. UTILITY: MOBILE MENU, SCROLL PROGRESS, COPY EMAIL, CLOCK
+               1. NAVBAR, ORBITAL SCROLL BAR, MOBILE MENU & REVEALS
             --------------------------------------------------------- */
             const navbar = document.getElementById('navbar');
             const progressBar = document.getElementById('scroll-progress-bar');
-            const mobileBtn = document.getElementById('mobile-menu-btn');
-            const mobileMenu = document.getElementById('mobile-menu');
-            const mobileIcon = document.getElementById('mobile-menu-icon');
-            const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
-
-            // Mobile Navigation Drawer
-            if (mobileBtn && mobileMenu) {
-                const closeMenu = () => {
-                    mobileMenu.classList.add('hidden');
-                    mobileBtn.setAttribute('aria-expanded', 'false');
-                    if (mobileIcon) mobileIcon.className = 'fas fa-bars text-lg';
-                };
-
-                mobileBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const isHidden = mobileMenu.classList.toggle('hidden');
-                    mobileBtn.setAttribute('aria-expanded', String(!isHidden));
-                    if (mobileIcon) mobileIcon.className = isHidden ? 'fas fa-bars text-lg' : 'fas fa-times text-lg';
-                });
-
-                document.querySelectorAll('.mobile-nav-link').forEach((link) => {
-                    link.addEventListener('click', closeMenu);
-                });
-
-                document.addEventListener('click', (e) => {
-                    if (!mobileMenu.classList.contains('hidden') && !navbar.contains(e.target)) {
-                        closeMenu();
-                    }
-                });
-
-                document.addEventListener('keydown', (e) => {
-                    if (e.key === 'Escape') closeMenu();
-                });
-            }
-
-            // Copy Email Button (iframe-safe using execCommand fallback)
-            const copyBtn = document.getElementById('copy-email-btn');
-            const copyIcon = document.getElementById('copy-email-icon');
-            const copyLabel = document.getElementById('copy-email-label');
-            if (copyBtn) {
-                let resetTimer = null;
-                copyBtn.addEventListener('click', () => {
-                    const email = 'dibyanshukanungo@gmail.com';
-                    let copied = false;
-                    try {
-                        const ta = document.createElement('textarea');
-                        ta.value = email;
-                        ta.setAttribute('readonly', '');
-                        ta.style.position = 'fixed';
-                        ta.style.opacity = '0';
-                        document.body.appendChild(ta);
-                        ta.select();
-                        copied = document.execCommand('copy');
-                        document.body.removeChild(ta);
-                    } catch (err) {
-                        copied = false;
-                    }
-
-                    if (copyIcon) copyIcon.className = copied ? 'fas fa-check text-accent-teal' : 'fas fa-envelope';
-                    if (copyLabel) copyLabel.textContent = copied ? 'Email Copied!' : email;
-
-                    clearTimeout(resetTimer);
-                    resetTimer = setTimeout(() => {
-                        if (copyIcon) copyIcon.className = 'far fa-copy';
-                        if (copyLabel) copyLabel.textContent = 'Copy Email';
-                    }, 2400);
-                });
-            }
-
-            // Live IST Telemetry Clock
-            const clockEl = document.getElementById('ist-clock');
-
-            function updateISTClock() {
-                if (!clockEl) return;
-                try {
-                    const now = new Date();
-                    const formatted = now.toLocaleTimeString('en-IN', {
-                        timeZone: 'Asia/Kolkata',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit',
-                        hour12: false
-                    });
-                    clockEl.textContent = formatted + ' IST';
-                } catch (e) {
-                    clockEl.textContent = new Date().toTimeString().slice(0, 8) + ' IST';
-                }
-            }
-            updateISTClock();
-            setInterval(updateISTClock, 1000);
-
-            /* ---------------------------------------------------------
-               2. LIVE CALCULATED LUNAR PHASE WIDGET (ABOUT ME)
-            --------------------------------------------------------- */
-            function renderLunarPhase() {
-                const svg = document.getElementById('lunar-svg');
-                const nameEl = document.getElementById('lunar-phase-name');
-                const illumEl = document.getElementById('lunar-illumination');
-                if (!svg || !nameEl || !illumEl) return;
-
-                try {
-                    // Synodic month calculation from known New Moon (Jan 6, 2000 18:14 UTC)
-                    const SYNODIC_DAYS = 29.53058867;
-                    const epochMs = Date.UTC(2000, 0, 6, 18, 14, 0);
-                    const daysSince = (Date.now() - epochMs) / 86400000;
-                    const cycle = ((daysSince % SYNODIC_DAYS) + SYNODIC_DAYS) % SYNODIC_DAYS;
-                    const fraction = cycle / SYNODIC_DAYS; // 0 = New, 0.5 = Full
-                    const illumination = Math.round(((1 - Math.cos(fraction * Math.PI * 2)) / 2) * 100);
-
-                    let phaseName = 'New Moon';
-                    if (fraction < 0.03 || fraction >= 0.97) phaseName = 'New Moon';
-                    else if (fraction < 0.22) phaseName = 'Waxing Crescent';
-                    else if (fraction < 0.28) phaseName = 'First Quarter';
-                    else if (fraction < 0.47) phaseName = 'Waxing Gibbous';
-                    else if (fraction < 0.53) phaseName = 'Full Moon';
-                    else if (fraction < 0.72) phaseName = 'Waning Gibbous';
-                    else if (fraction < 0.78) phaseName = 'Last Quarter';
-                    else phaseName = 'Waning Crescent';
-
-                    nameEl.textContent = phaseName;
-                    illumEl.textContent = illumination + '% Illuminated';
-
-                    // Build SVG illuminated disc
-                    const r = 13;
-                    const cx = 18;
-                    const cy = 18;
-                    const waxing = fraction <= 0.5;
-                    const cosPhase = Math.cos(fraction * Math.PI * 2);
-                    const rx = Math.max(0.2, Math.abs(cosPhase) * r);
-                    const sweepOuter = waxing ? 1 : 0;
-                    const sweepInner = (waxing ? (cosPhase > 0 ? 0 : 1) : (cosPhase > 0 ? 1 : 0));
-
-                    let litMarkup = '';
-                    if (illumination <= 2) {
-                        litMarkup = '';
-                    } else if (illumination >= 98) {
-                        litMarkup = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#e2e8f0" />`;
-                    } else {
-                        const d = `M ${cx} ${cy - r} A ${r} ${r} 0 0 ${sweepOuter} ${cx} ${cy + r} A ${rx} ${r} 0 0 ${sweepInner} ${cx} ${cy - r} Z`;
-                        litMarkup = `<path d="${d}" fill="#e2e8f0" />`;
-                    }
-
-                    svg.innerHTML = `
-                        <circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="none" stroke="rgba(168,85,247,0.35)" stroke-width="1" stroke-dasharray="2 2"/>
-                        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#111827" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-                        ${litMarkup}
-                    `;
-                } catch (err) {
-                    nameEl.textContent = 'Lunar Phase';
-                    illumEl.textContent = 'Online';
-                }
-            }
-            renderLunarPhase();
-
-            /* ---------------------------------------------------------
-               3. SCROLL REVEAL & THROTTLED SCROLL STATE
-            --------------------------------------------------------- */
-            let currentScrollY = window.scrollY || 0;
             let scrollTicking = false;
 
-            function onScrollFrame() {
+            function updateScrollUI() {
                 scrollTicking = false;
-                currentScrollY = window.scrollY || 0;
+                const scrollY = window.scrollY || window.pageYOffset || 0;
 
                 if (navbar) {
-                    if (currentScrollY > 40) {
+                    if (scrollY > 40) {
                         navbar.classList.add('shadow-lg', 'bg-dark/95');
                         navbar.classList.remove('bg-dark/80');
                     } else {
@@ -1453,8 +1295,8 @@
                 }
 
                 if (progressBar) {
-                    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-                    const pct = Math.min(100, Math.max(0, (currentScrollY / maxScroll) * 100));
+                    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+                    const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollY / docHeight) * 100)) : 0;
                     progressBar.style.width = pct.toFixed(2) + '%';
                 }
             }
@@ -1462,140 +1304,312 @@
             window.addEventListener('scroll', () => {
                 if (!scrollTicking) {
                     scrollTicking = true;
-                    requestAnimationFrame(onScrollFrame);
+                    requestAnimationFrame(updateScrollUI);
                 }
             }, { passive: true });
-            onScrollFrame();
+            updateScrollUI();
 
-            // Scroll Reveal Observer
+            // Mobile Drawer Navigation
+            const menuBtn = document.getElementById('mobile-menu-btn');
+            const menuIcon = document.getElementById('mobile-menu-icon');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            function closeMobileMenu() {
+                if (!mobileMenu || !menuBtn || !menuIcon) return;
+                mobileMenu.classList.add('hidden');
+                menuBtn.setAttribute('aria-expanded', 'false');
+                menuIcon.classList.remove('fa-times');
+                menuIcon.classList.add('fa-bars');
+            }
+
+            if (menuBtn && mobileMenu && menuIcon) {
+                menuBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isHidden = mobileMenu.classList.toggle('hidden');
+                    menuBtn.setAttribute('aria-expanded', String(!isHidden));
+                    menuIcon.classList.toggle('fa-bars', isHidden);
+                    menuIcon.classList.toggle('fa-times', !isHidden);
+                });
+
+                document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+                    link.addEventListener('click', closeMobileMenu);
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (!mobileMenu.classList.contains('hidden') &&
+                        !mobileMenu.contains(e.target) &&
+                        !menuBtn.contains(e.target)) {
+                        closeMobileMenu();
+                    }
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') closeMobileMenu();
+                });
+            }
+
+            // Scroll Reveal Animations
+            const revealEls = document.querySelectorAll('.reveal');
             if ('IntersectionObserver' in window) {
-                const revealObs = new IntersectionObserver((entries) => {
+                const revealObserver = new IntersectionObserver((entries) => {
                     entries.forEach((entry) => {
                         if (entry.isIntersecting) {
                             entry.target.classList.add('active');
-                            revealObs.unobserve(entry.target);
                         }
                     });
-                }, { threshold: 0.06, rootMargin: '0px 0px -20px 0px' });
+                }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
 
-                document.querySelectorAll('.reveal').forEach((el) => revealObs.observe(el));
+                revealEls.forEach((el) => revealObserver.observe(el));
             } else {
-                document.querySelectorAll('.reveal').forEach((el) => el.classList.add('active'));
+                revealEls.forEach((el) => el.classList.add('active'));
             }
 
             /* ---------------------------------------------------------
-               4. INTERACTIVE CONSTELLATION SKILLS MAP
+               2. OBSERVATORY TELEMETRY IST CLOCK
             --------------------------------------------------------- */
-            function initSkillsConstellation() {
+            const istClockEl = document.getElementById('ist-clock');
+            let istFormatter = null;
+            try {
+                istFormatter = new Intl.DateTimeFormat('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false
+                });
+            } catch (e) {
+                istFormatter = null;
+            }
+
+            function updateISTClock() {
+                if (!istClockEl) return;
+                const now = new Date();
+                if (istFormatter) {
+                    istClockEl.textContent = `${istFormatter.format(now)} IST`;
+                } else {
+                    const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+                    const istDate = new Date(utcMs + 5.5 * 3600000);
+                    const pad = (n) => String(n).padStart(2, '0');
+                    istClockEl.textContent = `${pad(istDate.getHours())}:${pad(istDate.getMinutes())}:${pad(istDate.getSeconds())} IST`;
+                }
+            }
+            updateISTClock();
+            setInterval(updateISTClock, 1000);
+
+            /* ---------------------------------------------------------
+               3. LIVE CALCULATED LUNAR PHASE WIDGET
+            --------------------------------------------------------- */
+            function renderLunarPhase() {
+                const svgEl = document.getElementById('lunar-svg');
+                const nameEl = document.getElementById('lunar-phase-name');
+                const illumEl = document.getElementById('lunar-illumination');
+                if (!svgEl || !nameEl || !illumEl) return;
+
+                try {
+                    const refNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0);
+                    const synodicMs = 29.53058867 * 86400000;
+                    const elapsed = Date.now() - refNewMoon;
+                    const phase = (((elapsed % synodicMs) + synodicMs) % synodicMs) / synodicMs;
+                    const illumination = Math.round(((1 - Math.cos(phase * 2 * Math.PI)) / 2) * 100);
+
+                    let phaseName = 'New Moon';
+                    if (phase < 0.03 || phase >= 0.97) phaseName = 'New Moon';
+                    else if (phase < 0.22) phaseName = 'Waxing Crescent';
+                    else if (phase < 0.28) phaseName = 'First Quarter';
+                    else if (phase < 0.47) phaseName = 'Waxing Gibbous';
+                    else if (phase < 0.53) phaseName = 'Full Moon';
+                    else if (phase < 0.72) phaseName = 'Waning Gibbous';
+                    else if (phase < 0.78) phaseName = 'Last Quarter';
+                    else phaseName = 'Waning Crescent';
+
+                    nameEl.textContent = phaseName;
+                    illumEl.textContent = `${illumination}% Illuminated`;
+
+                    const cx = 18;
+                    const cy = 18;
+                    const r = 13;
+                    const rx = Math.max(0.01, Math.abs(Math.cos(phase * 2 * Math.PI)) * r);
+                    const isWaxing = phase < 0.5;
+                    const outerSweep = isWaxing ? 1 : 0;
+                    const innerSweep = isWaxing ? (phase < 0.25 ? 0 : 1) : (phase < 0.75 ? 0 : 1);
+
+                    let litPath = '';
+                    if (illumination >= 99) {
+                        litPath = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#moonLitGrad)" />`;
+                    } else if (illumination > 1) {
+                        const d = `M ${cx} ${cy - r} A ${r} ${r} 0 0 ${outerSweep} ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${innerSweep} ${cx} ${cy - r} Z`;
+                        litPath = `<path d="${d}" fill="url(#moonLitGrad)" />`;
+                    }
+
+                    svgEl.innerHTML = `
+                        <defs>
+                            <radialGradient id="moonLitGrad" cx="38%" cy="35%" r="70%">
+                                <stop offset="0%" stop-color="#f8fafc" />
+                                <stop offset="65%" stop-color="#cbd5e1" />
+                                <stop offset="100%" stop-color="#a855f7" stop-opacity="0.75" />
+                            </radialGradient>
+                        </defs>
+                        <circle cx="${cx}" cy="${cy}" r="${r + 2.5}" fill="none" stroke="rgba(168,85,247,0.28)" stroke-width="0.75" stroke-dasharray="2 2.5" />
+                        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#0f172a" stroke="rgba(255,255,255,0.22)" stroke-width="0.9" />
+                        ${litPath}
+                    `;
+                } catch (e) {
+                    nameEl.textContent = 'Lunar Telemetry';
+                    illumEl.textContent = 'Active Orbit';
+                }
+            }
+            renderLunarPhase();
+
+            /* ---------------------------------------------------------
+               4. ONE-CLICK COPY EMAIL (IFRAME-SAFE)
+            --------------------------------------------------------- */
+            const copyBtn = document.getElementById('copy-email-btn');
+            const copyIcon = document.getElementById('copy-email-icon');
+            const copyLabel = document.getElementById('copy-email-label');
+            let copyTimer = null;
+
+            function copyEmailText(email) {
+                const ta = document.createElement('textarea');
+                ta.value = email;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.top = '-9999px';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                ta.setSelectionRange(0, email.length);
+                let ok = false;
+                try {
+                    ok = document.execCommand('copy');
+                } catch (e) {
+                    ok = false;
+                }
+                document.body.removeChild(ta);
+                return ok;
+            }
+
+            if (copyBtn && copyIcon && copyLabel) {
+                copyBtn.addEventListener('click', () => {
+                    const email = 'dibyanshukanungo@gmail.com';
+                    copyEmailText(email);
+                    copyIcon.className = 'fas fa-check text-accent-teal';
+                    copyLabel.textContent = 'Copied!';
+                    clearTimeout(copyTimer);
+                    copyTimer = setTimeout(() => {
+                        copyIcon.className = 'far fa-copy';
+                        copyLabel.textContent = 'Copy Email';
+                    }, 2200);
+                });
+            }
+
+            /* ---------------------------------------------------------
+               5. INTERACTIVE CONSTELLATION SKILLS MAP
+            --------------------------------------------------------- */
+            (function initSkillsConstellation() {
                 const stage = document.getElementById('skills-constellation-stage');
                 const svg = document.getElementById('skills-constellation-svg');
                 if (!stage || !svg) return;
 
-                const pills = Array.from(stage.querySelectorAll('.skill-pill'));
+                const pills = Array.from(stage.querySelectorAll('.skill-pill[data-skill]'));
                 const pillByKey = new Map();
-                pills.forEach((pill) => {
-                    const key = pill.getAttribute('data-skill');
-                    if (key) pillByKey.set(key, pill);
-                });
+                pills.forEach((p) => pillByKey.set(p.getAttribute('data-skill'), p));
 
-                let pinnedKey = null;
+                let pinnedPill = null;
+                let activePill = null;
 
                 function clearConstellation() {
+                    activePill = null;
                     svg.innerHTML = '';
                     pills.forEach((p) => p.classList.remove('is-source', 'is-linked', 'is-dimmed'));
                 }
 
                 function drawConstellation(sourcePill) {
-                    const sourceKey = sourcePill.getAttribute('data-skill');
-                    const linksRaw = sourcePill.getAttribute('data-links') || '';
-                    const linkedKeys = linksRaw.split(',').map((s) => s.trim()).filter(Boolean);
-
-                    clearConstellation();
-                    sourcePill.classList.add('is-source');
-
-                    const activeSet = new Set([sourceKey, ...linkedKeys]);
+                    if (!sourcePill) {
+                        clearConstellation();
+                        return;
+                    }
+                    activePill = sourcePill;
                     const stageRect = stage.getBoundingClientRect();
-                    const sRect = sourcePill.getBoundingClientRect();
-                    const sx = sRect.left - stageRect.left + sRect.width * 0.5;
-                    const sy = sRect.top - stageRect.top + sRect.height * 0.5;
+                    const srcRect = sourcePill.getBoundingClientRect();
+                    const sx = srcRect.left - stageRect.left + srcRect.width * 0.5;
+                    const sy = srcRect.top - stageRect.top + srcRect.height * 0.5;
 
-                    let svgContent = `
+                    const linkKeys = (sourcePill.getAttribute('data-links') || '')
+                        .split(',')
+                        .map((k) => k.trim())
+                        .filter(Boolean);
+                    const linkedSet = new Set(linkKeys);
+
+                    pills.forEach((p) => {
+                        const key = p.getAttribute('data-skill');
+                        p.classList.remove('is-source', 'is-linked', 'is-dimmed');
+                        if (p === sourcePill) {
+                            p.classList.add('is-source');
+                        } else if (linkedSet.has(key)) {
+                            p.classList.add('is-linked');
+                        } else {
+                            p.classList.add('is-dimmed');
+                        }
+                    });
+
+                    let markup = `
                         <defs>
-                            <linearGradient id="star-link-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <linearGradient id="starLinkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                                 <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.85" />
                                 <stop offset="100%" stop-color="#c084fc" stop-opacity="0.85" />
                             </linearGradient>
                         </defs>
                     `;
 
-                    linkedKeys.forEach((targetKey) => {
-                        const targetPill = pillByKey.get(targetKey);
-                        if (!targetPill) return;
-                        targetPill.classList.add('is-linked');
-
-                        const tRect = targetPill.getBoundingClientRect();
+                    linkKeys.forEach((key) => {
+                        const target = pillByKey.get(key);
+                        if (!target) return;
+                        const tRect = target.getBoundingClientRect();
                         const tx = tRect.left - stageRect.left + tRect.width * 0.5;
                         const ty = tRect.top - stageRect.top + tRect.height * 0.5;
-
-                        svgContent += `
+                        markup += `
                             <line class="constellation-line" x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}"
-                                  stroke="url(#star-link-grad)" stroke-width="1.5" stroke-linecap="round" />
-                            <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="3.2" fill="#c084fc" opacity="0.9" />
+                                  stroke="url(#starLinkGrad)" stroke-width="1.4" stroke-linecap="round" opacity="0.72" />
+                            <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="2.8" fill="#c084fc" opacity="0.9" />
                         `;
                     });
-
-                    svgContent += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4" fill="#2dd4bf" />`;
-                    svg.innerHTML = svgContent;
-
-                    pills.forEach((p) => {
-                        if (!activeSet.has(p.getAttribute('data-skill'))) {
-                            p.classList.add('is-dimmed');
-                        }
-                    });
+                    markup += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.4" fill="#2dd4bf" />`;
+                    svg.innerHTML = markup;
                 }
 
                 pills.forEach((pill) => {
-                    if (!isCoarsePointer) {
-                        pill.addEventListener('mouseenter', () => {
-                            if (!pinnedKey) drawConstellation(pill);
-                        });
-                        pill.addEventListener('mouseleave', () => {
-                            if (!pinnedKey) clearConstellation();
-                        });
-                    }
-
+                    pill.addEventListener('mouseenter', () => {
+                        if (!pinnedPill) drawConstellation(pill);
+                    });
+                    pill.addEventListener('mouseleave', () => {
+                        if (!pinnedPill) clearConstellation();
+                    });
                     pill.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        const key = pill.getAttribute('data-skill');
-                        if (pinnedKey === key) {
-                            pinnedKey = null;
+                        if (pinnedPill === pill) {
+                            pinnedPill = null;
                             clearConstellation();
                         } else {
-                            pinnedKey = key;
+                            pinnedPill = pill;
                             drawConstellation(pill);
                         }
                     });
                 });
 
-                document.addEventListener('click', () => {
-                    if (pinnedKey) {
-                        pinnedKey = null;
+                document.addEventListener('click', (e) => {
+                    if (pinnedPill && !stage.contains(e.target)) {
+                        pinnedPill = null;
                         clearConstellation();
                     }
                 });
 
                 window.addEventListener('resize', () => {
-                    if (pinnedKey && pillByKey.has(pinnedKey)) {
-                        drawConstellation(pillByKey.get(pinnedKey));
-                    } else {
-                        clearConstellation();
-                    }
+                    if (activePill) drawConstellation(activePill);
                 }, { passive: true });
-            }
-            initSkillsConstellation();
+            })();
 
             /* ---------------------------------------------------------
-               5. DEEP-SPACE STARFIELD + CURSOR CONSTELLATION + METEORS
+               5B. DEEP-SPACE STARFIELD & CURSOR CONSTELLATION
             --------------------------------------------------------- */
             function createStarfield() {
                 const canvas = document.getElementById('starfield-canvas');
@@ -1603,186 +1617,206 @@
                 const ctx = canvas.getContext('2d', { alpha: true });
                 if (!ctx) return null;
 
-                const STAR_COLORS = ['#ffffff', '#e2e8f0', '#99f6e4', '#d8b4fe', '#fed7aa'];
-                const CONSTELLATION_RADIUS = 135;
-                const CONSTELLATION_RADIUS_SQ = CONSTELLATION_RADIUS * CONSTELLATION_RADIUS;
-                const STAR_LINK_DIST_SQ = 105 * 105;
-
                 let width = 0;
                 let height = 0;
                 let dpr = 1;
                 let stars = [];
-                let meteor = null;
-                let nextMeteorTime = performance.now() + 2600;
+                let meteors = [];
+                let nextMeteorTime = 0;
 
+                const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
                 const cursor = { x: -9999, y: -9999, active: false };
 
-                if (!isCoarsePointer) {
+                if (isFinePointer) {
                     window.addEventListener('mousemove', (e) => {
                         cursor.x = e.clientX;
                         cursor.y = e.clientY;
                         cursor.active = true;
                     }, { passive: true });
-                    window.addEventListener('mouseleave', () => { cursor.active = false; }, { passive: true });
+                    window.addEventListener('mouseout', (e) => {
+                        if (!e.relatedTarget) cursor.active = false;
+                    }, { passive: true });
+                }
+
+                const palette = [
+                    [255, 255, 255],
+                    [226, 232, 240],
+                    [186, 230, 253],
+                    [94, 234, 212],
+                    [216, 180, 254]
+                ];
+
+                function buildStars() {
+                    const isMobile = width < 640;
+                    const count = isMobile ? 75 : 155;
+                    stars = new Array(count);
+                    for (let i = 0; i < count; i++) {
+                        const c = palette[Math.floor(Math.random() * palette.length)];
+                        const depth = 0.25 + Math.random() * 0.75;
+                        stars[i] = {
+                            x: Math.random() * width,
+                            y: Math.random() * height,
+                            vx: (Math.random() - 0.5) * 0.16 * depth,
+                            vy: (0.04 + Math.random() * 0.14) * depth,
+                            r: (0.55 + Math.random() * 1.45) * (0.65 + depth * 0.45),
+                            depth: depth,
+                            baseAlpha: 0.25 + Math.random() * 0.55,
+                            twinkleSpeed: 0.0012 + Math.random() * 0.0024,
+                            twinklePhase: Math.random() * Math.PI * 2,
+                            rgb: `${c[0]},${c[1]},${c[2]}`
+                        };
+                    }
                 }
 
                 function resize() {
                     width = window.innerWidth;
                     height = window.innerHeight;
-                    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+                    dpr = Math.min(window.devicePixelRatio || 1, 2);
                     canvas.width = Math.floor(width * dpr);
                     canvas.height = Math.floor(height * dpr);
                     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-                    const densityDivisor = width < 768 ? 16500 : 11500;
-                    const maxStars = width < 768 ? 55 : 110;
-                    const count = Math.min(maxStars, Math.max(36, Math.floor((width * height) / densityDivisor)));
-
-                    stars = Array.from({ length: count }, () => ({
-                        x: Math.random() * width,
-                        y: Math.random() * height,
-                        size: Math.random() < 0.78 ? 1.5 : 2.3,
-                        depth: 0.06 + Math.random() * 0.2,
-                        driftX: (Math.random() - 0.45) * 0.24,
-                        driftY: -0.09 - Math.random() * 0.16,
-                        phase: Math.random() * Math.PI * 2,
-                        speed: 0.0018 + Math.random() * 0.0028,
-                        baseAlpha: 0.34 + Math.random() * 0.56,
-                        color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)]
-                    }));
+                    buildStars();
                 }
 
                 function spawnMeteor() {
-                    meteor = {
-                        x: width * (0.3 + Math.random() * 0.65),
-                        y: Math.random() * height * 0.35,
-                        vx: -(9 + Math.random() * 5),
-                        vy: 4.5 + Math.random() * 3.5,
-                        length: 75 + Math.random() * 65,
-                        alpha: 0.95
-                    };
+                    const fromLeft = Math.random() < 0.65;
+                    const startX = fromLeft ? Math.random() * width * 0.7 : width * (0.3 + Math.random() * 0.7);
+                    const startY = Math.random() * height * 0.38;
+                    const speed = 9 + Math.random() * 5;
+                    const angle = fromLeft ? (0.35 + Math.random() * 0.35) : (Math.PI - 0.35 - Math.random() * 0.35);
+                    meteors.push({
+                        x: startX,
+                        y: startY,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        len: 75 + Math.random() * 55,
+                        life: 0,
+                        maxLife: 34 + Math.random() * 18
+                    });
+                }
+
+                function render(time) {
+                    ctx.clearRect(0, 0, width, height);
+
+                    const scrollOffset = (window.scrollY || 0) * 0.08;
+                    const linkDist = 135;
+                    const linkDistSq = linkDist * linkDist;
+                    const nearStars = [];
+
+                    for (let i = 0; i < stars.length; i++) {
+                        const s = stars[i];
+                        s.x += s.vx;
+                        s.y += s.vy;
+
+                        if (s.x < -4) s.x = width + 4;
+                        else if (s.x > width + 4) s.x = -4;
+                        if (s.y < -4) s.y = height + 4;
+                        else if (s.y > height + 4) s.y = -4;
+
+                        // Gentle scroll parallax wrapped smoothly within viewport
+                        const drawY = (((s.y - scrollOffset * s.depth) % height) + height) % height;
+                        const twinkle = 0.62 + 0.38 * Math.sin(time * s.twinkleSpeed + s.twinklePhase);
+                        let alpha = s.baseAlpha * twinkle;
+
+                        if (cursor.active) {
+                            const dx = s.x - cursor.x;
+                            const dy = drawY - cursor.y;
+                            const dSq = dx * dx + dy * dy;
+                            if (dSq < linkDistSq) {
+                                const ratio = 1 - Math.sqrt(dSq) / linkDist;
+                                alpha = Math.min(1, alpha + ratio * 0.55);
+                                if (nearStars.length < 14) {
+                                    nearStars.push({ x: s.x, y: drawY, ratio: ratio });
+                                }
+                            }
+                        }
+
+                        ctx.fillStyle = `rgba(${s.rgb},${alpha.toFixed(3)})`;
+                        ctx.beginPath();
+                        ctx.arc(s.x, drawY, s.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Interactive Cursor Constellation Lines
+                    if (cursor.active && nearStars.length > 0) {
+                        ctx.lineWidth = 0.85;
+                        for (let i = 0; i < nearStars.length; i++) {
+                            const a = nearStars[i];
+                            ctx.strokeStyle = `rgba(45,212,191,${(a.ratio * 0.34).toFixed(3)})`;
+                            ctx.beginPath();
+                            ctx.moveTo(cursor.x, cursor.y);
+                            ctx.lineTo(a.x, a.y);
+                            ctx.stroke();
+
+                            for (let j = i + 1; j < nearStars.length; j++) {
+                                const b = nearStars[j];
+                                const dx = a.x - b.x;
+                                const dy = a.y - b.y;
+                                const dSq = dx * dx + dy * dy;
+                                if (dSq < 8800) {
+                                    const pairAlpha = (1 - Math.sqrt(dSq) / 94) * 0.24;
+                                    ctx.strokeStyle = `rgba(168,85,247,${pairAlpha.toFixed(3)})`;
+                                    ctx.beginPath();
+                                    ctx.moveTo(a.x, a.y);
+                                    ctx.lineTo(b.x, b.y);
+                                    ctx.stroke();
+                                }
+                            }
+                        }
+                    }
+
+                    // Occasional Shooting Stars (Meteors)
+                    if (time > nextMeteorTime) {
+                        if (nextMeteorTime > 0 && meteors.length < 2) {
+                            spawnMeteor();
+                        }
+                        nextMeteorTime = time + 3800 + Math.random() * 5200;
+                    }
+
+                    for (let i = meteors.length - 1; i >= 0; i--) {
+                        const m = meteors[i];
+                        m.x += m.vx;
+                        m.y += m.vy;
+                        m.life++;
+
+                        const progress = m.life / m.maxLife;
+                        const opacity = progress < 0.2 ? progress * 5 : Math.max(0, 1 - (progress - 0.2) / 0.8);
+                        const mag = Math.hypot(m.vx, m.vy) || 1;
+                        const tailX = m.x - (m.vx / mag) * m.len;
+                        const tailY = m.y - (m.vy / mag) * m.len;
+
+                        const grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
+                        grad.addColorStop(0, `rgba(255,255,255,${(opacity * 0.95).toFixed(3)})`);
+                        grad.addColorStop(0.3, `rgba(45,212,191,${(opacity * 0.6).toFixed(3)})`);
+                        grad.addColorStop(1, 'rgba(45,212,191,0)');
+
+                        ctx.strokeStyle = grad;
+                        ctx.lineWidth = 1.6;
+                        ctx.beginPath();
+                        ctx.moveTo(m.x, m.y);
+                        ctx.lineTo(tailX, tailY);
+                        ctx.stroke();
+
+                        if (m.life >= m.maxLife) {
+                            meteors.splice(i, 1);
+                        }
+                    }
                 }
 
                 resize();
-
-                return {
-                    resize,
-                    render(time) {
-                        ctx.clearRect(0, 0, width, height);
-                        const nearby = [];
-
-                        for (let i = 0; i < stars.length; i++) {
-                            const s = stars[i];
-                            s.x += s.driftX;
-                            s.y += s.driftY;
-                            if (s.x < 0) s.x += width;
-                            else if (s.x > width) s.x -= width;
-                            if (s.y < 0) s.y += height;
-                            else if (s.y > height) s.y -= height;
-
-                            const twinkle = 0.52 + 0.48 * Math.sin(time * s.speed + s.phase);
-                            let y = (s.y - currentScrollY * s.depth) % height;
-                            if (y < 0) y += height;
-
-                            let alpha = s.baseAlpha * twinkle;
-                            let drawSize = s.size;
-
-                            if (cursor.active) {
-                                const dx = s.x - cursor.x;
-                                const dy = y - cursor.y;
-                                const distSq = dx * dx + dy * dy;
-                                if (distSq < CONSTELLATION_RADIUS_SQ) {
-                                    const dist = Math.sqrt(distSq);
-                                    const prox = 1 - dist / CONSTELLATION_RADIUS;
-                                    alpha = Math.min(1, alpha + prox * 0.55);
-                                    drawSize = s.size + prox * 1.1;
-                                    if (nearby.length < 6) {
-                                        nearby.push({ x: s.x, y, prox });
-                                    }
-                                }
-                            }
-
-                            ctx.globalAlpha = alpha;
-                            ctx.fillStyle = s.color;
-                            ctx.fillRect(s.x - drawSize * 0.5, y - drawSize * 0.5, drawSize, drawSize);
-                        }
-
-                        // Cursor Constellation Lines
-                        if (cursor.active && nearby.length > 0) {
-                            ctx.lineWidth = 0.85;
-                            for (let i = 0; i < nearby.length; i++) {
-                                const a = nearby[i];
-                                ctx.globalAlpha = a.prox * 0.34;
-                                ctx.strokeStyle = '#2dd4bf';
-                                ctx.beginPath();
-                                ctx.moveTo(cursor.x, cursor.y);
-                                ctx.lineTo(a.x, a.y);
-                                ctx.stroke();
-
-                                for (let j = i + 1; j < nearby.length; j++) {
-                                    const b = nearby[j];
-                                    const sdx = a.x - b.x;
-                                    const sdy = a.y - b.y;
-                                    const sDistSq = sdx * sdx + sdy * sdy;
-                                    if (sDistSq < STAR_LINK_DIST_SQ) {
-                                        const pairProx = 1 - Math.sqrt(sDistSq) / 105;
-                                        ctx.globalAlpha = Math.min(a.prox, b.prox) * pairProx * 0.36;
-                                        ctx.strokeStyle = '#c084fc';
-                                        ctx.beginPath();
-                                        ctx.moveTo(a.x, a.y);
-                                        ctx.lineTo(b.x, b.y);
-                                        ctx.stroke();
-                                    }
-                                }
-                            }
-                        }
-
-                        // Occasional Shooting Star
-                        if (!meteor && time > nextMeteorTime) {
-                            spawnMeteor();
-                            nextMeteorTime = time + 4800 + Math.random() * 5800;
-                        }
-
-                        if (meteor) {
-                            meteor.x += meteor.vx;
-                            meteor.y += meteor.vy;
-                            meteor.alpha -= 0.017;
-
-                            if (meteor.alpha <= 0 || meteor.x < -160 || meteor.y > height + 160) {
-                                meteor = null;
-                            } else {
-                                const tailX = meteor.x - meteor.vx * (meteor.length / 12);
-                                const tailY = meteor.y - meteor.vy * (meteor.length / 12);
-                                const grad = ctx.createLinearGradient(meteor.x, meteor.y, tailX, tailY);
-                                grad.addColorStop(0, `rgba(255, 255, 255, ${meteor.alpha})`);
-                                grad.addColorStop(0.35, `rgba(45, 212, 191, ${meteor.alpha * 0.65})`);
-                                grad.addColorStop(1, 'rgba(45, 212, 191, 0)');
-
-                                ctx.globalAlpha = 1;
-                                ctx.strokeStyle = grad;
-                                ctx.lineWidth = 1.6;
-                                ctx.beginPath();
-                                ctx.moveTo(meteor.x, meteor.y);
-                                ctx.lineTo(tailX, tailY);
-                                ctx.stroke();
-                            }
-                        }
-
-                        ctx.globalAlpha = 1;
-                    }
-                };
+                return { resize, render };
             }
 
             /* ---------------------------------------------------------
-               6. FLUID PARTICLE TEXT ENGINE (HIGH-FPS SPRITE RENDERER)
+               6. FLUID PARTICLE TEXT ENGINE (CRISP & LEGIBLE RENDERER)
             --------------------------------------------------------- */
             const spriteCache = new Map();
 
             function getDotSprite(r, g, b) {
-                // Quantize RGB slightly so sprites cache efficiently
-                const qr = (r >> 3) << 3;
-                const qg = (g >> 3) << 3;
-                const qb = (b >> 3) << 3;
+                // Quantize RGB slightly for efficient sprite caching while preserving smooth gradients
+                const qr = (r >> 2) << 2;
+                const qg = (g >> 2) << 2;
+                const qb = (b >> 2) << 2;
                 const key = (qr << 16) | (qg << 8) | qb;
                 let sprite = spriteCache.get(key);
                 if (sprite) return sprite;
@@ -1793,15 +1827,60 @@
                 sprite.width = size;
                 sprite.height = size;
                 const sctx = sprite.getContext('2d');
-                const grad = sctx.createRadialGradient(half, half, 0.5, half, half, half);
+                // Crisp solid core with clean anti-aliased edge so letter holes stay sharp
+                const grad = sctx.createRadialGradient(half, half, 0, half, half, half);
                 grad.addColorStop(0, `rgba(${qr},${qg},${qb},1)`);
-                grad.addColorStop(0.55, `rgba(${qr},${qg},${qb},0.92)`);
+                grad.addColorStop(0.68, `rgba(${qr},${qg},${qb},0.98)`);
+                grad.addColorStop(0.86, `rgba(${qr},${qg},${qb},0.45)`);
                 grad.addColorStop(1, `rgba(${qr},${qg},${qb},0)`);
                 sctx.fillStyle = grad;
                 sctx.fillRect(0, 0, size, size);
 
                 spriteCache.set(key, sprite);
                 return sprite;
+            }
+
+            // Cross-browser letter-spacing helpers so adjacent characters never merge
+            function measureTrackedText(ctx, text, tracking) {
+                if (!text) return 0;
+                let total = 0;
+                for (let i = 0; i < text.length; i++) {
+                    total += ctx.measureText(text[i]).width;
+                    if (i < text.length - 1) total += tracking;
+                }
+                return total;
+            }
+
+            function fillTrackedText(ctx, text, startX, y, tracking) {
+                let cursorX = startX;
+                for (let i = 0; i < text.length; i++) {
+                    const ch = text[i];
+                    ctx.fillText(ch, cursorX, y);
+                    cursorX += ctx.measureText(ch).width + tracking;
+                }
+            }
+
+            function sampleUniformGrid(imgData, width, height, gap) {
+                const points = [];
+                for (let y = 0; y < height; y += gap) {
+                    const iy = Math.min(height - 1, Math.round(y));
+                    const rowOffset = iy * width;
+                    for (let x = 0; x < width; x += gap) {
+                        const ix = Math.min(width - 1, Math.round(x));
+                        const idx = (rowOffset + ix) * 4;
+                        // Higher alpha threshold keeps glyph strokes sharp and preserves inner counters
+                        if (imgData[idx + 3] > 155) {
+                            points.push({
+                                ox: ix,
+                                oy: iy,
+                                r: imgData[idx],
+                                g: imgData[idx + 1],
+                                b: imgData[idx + 2]
+                            });
+                        }
+                    }
+                }
+                return points;
             }
 
             class FluidParticleHeading {
@@ -1818,6 +1897,9 @@
                     this.height = 0;
                     this.dpr = 1;
                     this.particles = [];
+                    this.guideCanvas = null;
+                    this.guideAlpha = 0;
+                    this.avgDisp = 0;
                     this.isVisible = this.preset === 'xl';
                     this.hasAssembled = this.preset === 'xl';
                     this.rect = null;
@@ -1828,7 +1910,7 @@
                         vx: 0,
                         vy: 0,
                         active: false,
-                        radius: this.preset === 'xl' ? 92 : 68
+                        radius: this.preset === 'xl' ? 92 : 66
                     };
 
                     this.bindEvents();
@@ -1898,6 +1980,7 @@
                 splash(cx, cy) {
                     const maxR = this.preset === 'xl' ? 140 : 95;
                     const maxRSq = maxR * maxR;
+                    this.guideAlpha = 0;
                     for (let i = 0; i < this.particles.length; i++) {
                         const p = this.particles[i];
                         const dx = p.x - cx;
@@ -1905,7 +1988,7 @@
                         const dSq = dx * dx + dy * dy;
                         if (dSq < maxRSq && dSq > 0.1) {
                             const dist = Math.sqrt(dSq);
-                            const push = (1 - dist / maxR) * 15;
+                            const push = (1 - dist / maxR) * 14;
                             p.vx += (dx / dist) * push;
                             p.vy += (dy / dist) * push;
                         }
@@ -1913,14 +1996,16 @@
                 }
 
                 triggerScatter(spread) {
+                    this.guideAlpha = 0;
+                    this.avgDisp = spread;
                     for (let i = 0; i < this.particles.length; i++) {
                         const p = this.particles[i];
                         const angle = Math.random() * Math.PI * 2;
-                        const dist = (0.35 + Math.random() * 0.75) * spread;
+                        const dist = (0.3 + Math.random() * 0.7) * spread;
                         p.x = p.ox + Math.cos(angle) * dist;
                         p.y = p.oy + Math.sin(angle) * dist;
-                        p.vx = (Math.random() - 0.5) * 2.5;
-                        p.vy = (Math.random() - 0.5) * 2.5;
+                        p.vx = (Math.random() - 0.5) * 2.2;
+                        p.vy = (Math.random() - 0.5) * 2.2;
                     }
                 }
 
@@ -1929,138 +2014,137 @@
                     const bounds = this.wrapper.getBoundingClientRect();
                     this.width = Math.max(240, Math.floor(bounds.width));
                     this.height = Math.max(48, Math.floor(bounds.height));
-                    this.dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+                    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
                     this.canvas.width = Math.floor(this.width * this.dpr);
                     this.canvas.height = Math.floor(this.height * this.dpr);
                     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
                     this.rect = bounds;
 
-                    // Offscreen raster canvas
+                    // Offscreen raster canvas for crisp glyph sampling and subtle calm underlayer
                     const off = document.createElement('canvas');
                     off.width = this.width;
                     off.height = this.height;
                     const octx = off.getContext('2d', { willReadFrequently: true });
                     octx.clearRect(0, 0, this.width, this.height);
                     octx.textBaseline = 'middle';
+                    octx.textAlign = 'left';
 
                     const isMobile = window.innerWidth < 640;
                     const fontFamily = '"Space Grotesk", "Outfit", sans-serif';
 
                     if (this.linesConfig && this.linesConfig.length > 0) {
-                        // Multi-line hero title
-                        let fontSize = isMobile ? 54 : (window.innerWidth < 1024 ? 76 : 92);
+                        // Multi-line hero title sized to fit both width and height cleanly
+                        let fontSize = isMobile ? 50 : (window.innerWidth < 1024 ? 72 : 86);
+                        const maxByHeight = Math.floor((this.height * 0.84) / (this.linesConfig.length * 1.12));
+                        fontSize = Math.min(fontSize, maxByHeight);
+
+                        let tracking = Math.max(1.5, fontSize * 0.035);
                         octx.font = `700 ${fontSize}px ${fontFamily}`;
 
-                        // Fit longest line cleanly inside container width
                         let maxLineW = 0;
                         this.linesConfig.forEach((l) => {
-                            maxLineW = Math.max(maxLineW, octx.measureText(l.text).width);
+                            maxLineW = Math.max(maxLineW, measureTrackedText(octx, l.text, tracking));
                         });
                         if (maxLineW > this.width * 0.92) {
-                            fontSize = Math.floor(fontSize * ((this.width * 0.92) / maxLineW));
+                            const scale = (this.width * 0.92) / maxLineW;
+                            fontSize = Math.floor(fontSize * scale);
+                            tracking = Math.max(1.2, fontSize * 0.035);
                             octx.font = `700 ${fontSize}px ${fontFamily}`;
                         }
 
-                        const lineGap = fontSize * 1.06;
+                        const lineGap = fontSize * 1.12;
                         const totalH = lineGap * this.linesConfig.length;
                         const startY = (this.height - totalH) * 0.5 + lineGap * 0.5;
-                        octx.textAlign = 'center';
 
                         this.linesConfig.forEach((line, idx) => {
                             const y = startY + idx * lineGap;
-                            const tw = octx.measureText(line.text).width;
-                            const grad = octx.createLinearGradient(this.width * 0.5 - tw * 0.5, y - fontSize * 0.4, this.width * 0.5 + tw * 0.5, y + fontSize * 0.4);
+                            const tw = measureTrackedText(octx, line.text, tracking);
+                            const startX = (this.width - tw) * 0.5;
+                            const grad = octx.createLinearGradient(startX, y - fontSize * 0.4, startX + tw, y + fontSize * 0.4);
                             grad.addColorStop(0, line.grad[0]);
                             grad.addColorStop(1, line.grad[1]);
                             octx.fillStyle = grad;
-                            octx.fillText(line.text, this.width * 0.5, y);
+                            fillTrackedText(octx, line.text, startX, y, tracking);
                         });
                     } else if (this.inlineConfig && this.inlineConfig.length > 0) {
                         // Single-line multi-color section title
                         let fontSize = this.preset === 'md'
-                            ? (isMobile ? 30 : 38)
-                            : (isMobile ? 34 : 52);
+                            ? (isMobile ? 28 : 38)
+                            : (isMobile ? 32 : 50);
+                        fontSize = Math.min(fontSize, Math.floor(this.height * 0.68));
 
+                        let tracking = Math.max(1.2, fontSize * 0.035);
                         const fullText = this.inlineConfig.map((s) => s.text).join('');
                         octx.font = `700 ${fontSize}px ${fontFamily}`;
-                        let totalW = octx.measureText(fullText).width;
+                        let totalW = measureTrackedText(octx, fullText, tracking);
+
                         if (totalW > this.width * 0.95) {
-                            fontSize = Math.floor(fontSize * ((this.width * 0.95) / totalW));
+                            const scale = (this.width * 0.95) / totalW;
+                            fontSize = Math.floor(fontSize * scale);
+                            tracking = Math.max(1, fontSize * 0.035);
                             octx.font = `700 ${fontSize}px ${fontFamily}`;
-                            totalW = octx.measureText(fullText).width;
+                            totalW = measureTrackedText(octx, fullText, tracking);
                         }
 
-                        octx.textAlign = 'left';
                         let cursorX = this.align === 'left' ? 2 : (this.width - totalW) * 0.5;
                         const centerY = this.height * 0.52;
 
                         this.inlineConfig.forEach((seg) => {
-                            const segW = octx.measureText(seg.text).width;
+                            const segW = measureTrackedText(octx, seg.text, tracking);
                             const grad = octx.createLinearGradient(cursorX, centerY - fontSize * 0.4, cursorX + segW, centerY + fontSize * 0.4);
                             grad.addColorStop(0, seg.grad[0]);
                             grad.addColorStop(1, seg.grad[1]);
                             octx.fillStyle = grad;
-                            octx.fillText(seg.text, cursorX, centerY);
-                            cursorX += segW;
+                            fillTrackedText(octx, seg.text, cursorX, centerY, tracking);
+                            cursorX += segW + tracking;
                         });
                     }
 
-                    // Sample opaque pixels into fluid particles
-                    const imgData = octx.getImageData(0, 0, this.width, this.height).data;
-                    const baseGap = this.preset === 'xl'
-                        ? (isMobile ? 3 : 4)
-                        : (isMobile ? 3 : 3);
-                    const maxParticles = this.preset === 'xl'
-                        ? (isMobile ? 750 : 1250)
-                        : (isMobile ? 420 : 680);
+                    this.guideCanvas = off;
 
-                    const sampled = [];
-                    for (let y = 0; y < this.height; y += baseGap) {
-                        for (let x = 0; x < this.width; x += baseGap) {
-                            const idx = (y * this.width + x) * 4;
-                            if (imgData[idx + 3] > 110) {
-                                sampled.push({
-                                    ox: x,
-                                    oy: y,
-                                    r: imgData[idx],
-                                    g: imgData[idx + 1],
-                                    b: imgData[idx + 2]
-                                });
-                            }
-                        }
+                    // Uniform 2D grid sampling (prevents missing holes or scanline gaps in letters)
+                    const imgData = octx.getImageData(0, 0, this.width, this.height).data;
+                    let gap = this.preset === 'xl'
+                        ? (isMobile ? 2.2 : 2.8)
+                        : (isMobile ? 1.9 : 2.3);
+                    const maxParticles = this.preset === 'xl'
+                        ? (isMobile ? 1250 : 2300)
+                        : (isMobile ? 850 : 1550);
+
+                    let sampled = sampleUniformGrid(imgData, this.width, this.height, gap);
+                    if (sampled.length > maxParticles) {
+                        gap = gap * Math.sqrt(sampled.length / maxParticles);
+                        sampled = sampleUniformGrid(imgData, this.width, this.height, gap);
                     }
 
-                    // Enforce smooth performance budget if needed
-                    const stride = sampled.length > maxParticles ? sampled.length / maxParticles : 1;
-                    const newParticles = [];
-                    const dotDrawSize = this.preset === 'xl'
-                        ? (isMobile ? 4.4 : 5.4)
-                        : (isMobile ? 3.8 : 4.4);
+                    // Size each crisp dot proportionally to the final grid spacing
+                    const dotDrawSize = Math.max(2.3, gap * 1.24);
+                    const newParticles = new Array(sampled.length);
 
-                    for (let i = 0; i < sampled.length; i += stride) {
-                        const s = sampled[Math.floor(i)];
-                        const sprite = getDotSprite(s.r, s.g, s.b);
-                        newParticles.push({
+                    for (let i = 0; i < sampled.length; i++) {
+                        const s = sampled[i];
+                        newParticles[i] = {
                             ox: s.ox,
                             oy: s.oy,
                             x: s.ox,
                             y: s.oy,
                             vx: 0,
                             vy: 0,
-                            size: dotDrawSize * (0.85 + Math.random() * 0.35),
-                            spring: 0.048 + Math.random() * 0.032,
-                            friction: 0.85 + Math.random() * 0.04,
-                            phase: Math.random() * Math.PI * 2,
-                            waveAmp: 1.35 + Math.random() * 0.95,
-                            sprite
-                        });
+                            size: dotDrawSize * (0.94 + Math.random() * 0.12),
+                            spring: 0.088 + Math.random() * 0.032,
+                            friction: 0.81 + Math.random() * 0.035,
+                            sprite: getDotSprite(s.r, s.g, s.b)
+                        };
                     }
 
                     this.particles = newParticles;
 
                     if (scatterOnBuild) {
-                        this.triggerScatter(this.preset === 'xl' ? 145 : 80);
+                        this.triggerScatter(this.preset === 'xl' ? 115 : 60);
+                    } else {
+                        this.guideAlpha = 0.24;
+                        this.avgDisp = 0;
                     }
                 }
 
@@ -2070,8 +2154,6 @@
                     const ctx = this.ctx;
                     ctx.clearRect(0, 0, this.width, this.height);
 
-                    const tX = time * 0.0026;
-                    const tY = time * 0.0021;
                     const pActive = this.pointer.active;
                     const px = this.pointer.x;
                     const py = this.pointer.y;
@@ -2080,14 +2162,27 @@
                     const rad = this.pointer.radius;
                     const radSq = rad * rad;
 
+                    // Subtle crisp text core at rest; smoothly vanishes when disturbed or scattered
+                    const targetGuide = (!pActive && this.avgDisp < 1.35) ? 0.24 : 0;
+                    this.guideAlpha += (targetGuide - this.guideAlpha) * 0.09;
+                    if (this.guideCanvas && this.guideAlpha > 0.01) {
+                        ctx.globalAlpha = this.guideAlpha;
+                        ctx.drawImage(this.guideCanvas, 0, 0, this.width, this.height);
+                        ctx.globalAlpha = 1;
+                    }
+
+                    const tX = time * 0.0022;
+                    const tY = time * 0.0018;
+                    let totalDisp = 0;
+
                     for (let i = 0; i < this.particles.length; i++) {
                         const p = this.particles[i];
 
-                        // Continuous gentle fluid wave
-                        const targetX = p.ox + Math.sin(tX + p.phase + p.oy * 0.03) * p.waveAmp;
-                        const targetY = p.oy + Math.cos(tY + p.phase + p.ox * 0.025) * p.waveAmp;
+                        // Spatially coherent gentle wave (zero random jitter so letters stay razor sharp)
+                        const targetX = p.ox + Math.sin(tX + p.ox * 0.02 + p.oy * 0.014) * 0.42;
+                        const targetY = p.oy + Math.cos(tY + p.ox * 0.016 - p.oy * 0.02) * 0.42;
 
-                        // Spring restoration
+                        // Snappy spring restoration
                         p.vx += (targetX - p.x) * p.spring;
                         p.vy += (targetY - p.y) * p.spring;
 
@@ -2098,11 +2193,10 @@
                             const distSq = dx * dx + dy * dy;
                             if (distSq < radSq && distSq > 0.1) {
                                 const dist = Math.sqrt(distSq);
-                                const force = (1 - dist / rad);
+                                const force = 1 - dist / rad;
                                 const inv = 1 / dist;
-                                // Radial push + tangential swirl + cursor wake
-                                p.vx += (dx * inv * force * 3.8) + (-dy * inv * force * 1.4) + (pvx * force * 0.32);
-                                p.vy += (dy * inv * force * 3.8) + (dx * inv * force * 1.4) + (pvy * force * 0.32);
+                                p.vx += (dx * inv * force * 4.2) + (-dy * inv * force * 1.5) + (pvx * force * 0.34);
+                                p.vy += (dy * inv * force * 4.2) + (dx * inv * force * 1.5) + (pvy * force * 0.34);
                             }
                         }
 
@@ -2111,13 +2205,17 @@
                         p.x += p.vx;
                         p.y += p.vy;
 
+                        totalDisp += Math.abs(p.x - p.ox) + Math.abs(p.y - p.oy);
+
                         const half = p.size * 0.5;
                         ctx.drawImage(p.sprite, p.x - half, p.y - half, p.size, p.size);
                     }
 
+                    this.avgDisp = totalDisp / this.particles.length;
+
                     // Decay pointer velocity smoothly
-                    this.pointer.vx *= 0.86;
-                    this.pointer.vy *= 0.86;
+                    this.pointer.vx *= 0.85;
+                    this.pointer.vy *= 0.85;
                 }
             }
 
